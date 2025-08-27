@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修仙（极速版）</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background: #ffffff;
+            color: #333333;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            /* Fixed height to prevent scrolling and center content */
+            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-stage {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-in-out;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            /* Removed absolute positioning to fix click issues */
+            display: none;
+        }
+        
+        .game-stage.active {
+            opacity: 1;
+            transform: translateY(0);
+            /* Show active stage */
+            display: block;
+        }
+        
+        .title {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700;
+            color: #b8860b;
+            text-shadow: 0 0 20px rgba(184, 134, 11, 0.3);
+            margin-bottom: 2rem;
+            letter-spacing: 0.1em;
+        }
+        
+        .stage-title {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 10px rgba(30, 64, 175, 0.2);
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 2rem;
+            color: #4b5563;
+            text-align: left;
+            padding: 1.5rem;
+            background: rgba(249, 250, 251, 0.8);
+            border-radius: 15px;
+            border: 1px solid rgba(156, 163, 175, 0.3);
+            backdrop-filter: blur(10px);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .choices {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .choice-btn, .start-btn, .restart-btn {
+            background: linear-gradient(135deg, rgba(184, 134, 11, 0.1) 0%, rgba(30, 64, 175, 0.1) 100%);
+            border: 2px solid rgba(184, 134, 11, 0.3);
+            color: #374151;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            text-align: left;
+        }
+        
+        .choice-btn:hover, .start-btn:hover, .restart-btn:hover {
+            background: linear-gradient(135deg, rgba(184, 134, 11, 0.2) 0%, rgba(30, 64, 175, 0.2) 100%);
+            border-color: rgba(184, 134, 11, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(184, 134, 11, 0.2);
+        }
+        
+        .start-btn, .restart-btn {
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 1.2rem 2rem;
+            text-align: center;
+            color: #b8860b;
+        }
+        
+        .origin-card {
+            background: rgba(249, 250, 251, 0.8);
+            border: 1px solid rgba(156, 163, 175, 0.3);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(15px);
+        }
+        
+        .origin-card:hover {
+            background: rgba(184, 134, 11, 0.1);
+            border-color: rgba(184, 134, 11, 0.4);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(184, 134, 11, 0.15);
+        }
+        
+        .origin-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #b8860b;
+            margin-bottom: 0.8rem;
+        }
+        
+        .origin-desc {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #4b5563;
+        }
+        
+        .final-stats {
+            background: rgba(249, 250, 251, 0.8);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(184, 134, 11, 0.3);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .ending-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #b8860b;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 15px rgba(184, 134, 11, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .choice-btn, .origin-card {
+                padding: 1rem;
+            }
+            
+            .description {
+                padding: 1rem;
+                font-size: 1rem;
+            }
+        }
+        
+        .fade-out {
+            opacity: 0;
+            /* Simplified fade-out transform */
+            transform: translateY(-30px);
+        }
+        
+        .draw-btn {
+            background: linear-gradient(135deg, rgba(184, 134, 11, 0.2) 0%, rgba(30, 64, 175, 0.2) 100%);
+            border: 2px solid rgba(184, 134, 11, 0.5);
+            color: #b8860b;
+            padding: 1.2rem 2rem;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+        
+        .draw-btn:hover {
+            background: linear-gradient(135deg, rgba(184, 134, 11, 0.3) 0%, rgba(30, 64, 175, 0.3) 100%);
+            border-color: rgba(184, 134, 11, 0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(184, 134, 11, 0.3);
+        }
+        
+        .fortune-result {
+            background: rgba(184, 134, 11, 0.1);
+            border: 2px solid rgba(184, 134, 11, 0.3);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+        
+        .fortune-result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .fortune-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #b8860b;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 开始界面 -->
+        <div id="start-stage" class="game-stage active">
+            <h1 class="title">修仙（极速版）</h1>
+            <button class="start-btn" onclick="startGame()">开启三生之缘</button>
+        </div>
+
+        <!-- 第一签：出身选择 -->
+        <div id="origin-stage" class="game-stage">
+            <h2 class="stage-title">第一签：出身</h2>
+            <button id="draw-origin-btn" class="draw-btn" onclick="drawOrigin()">抽取出身签</button>
+            <div id="origin-result" class="fortune-result">
+                <div class="fortune-name" id="origin-name"></div>
+                <div class="origin-desc" id="origin-desc"></div>
+            </div>
+            <button id="continue-to-event-btn" class="start-btn" onclick="continueToEvent()" style="display: none;">继续第二签</button>
+        </div>
+
+        <!-- 第二签：境遇事件 -->
+        <div id="event-stage" class="game-stage">
+            <h2 class="stage-title">第二签：境遇</h2>
+            <button id="draw-event-btn" class="draw-btn" onclick="drawEvent()">抽取境遇签</button>
+            <div id="event-result" class="fortune-result">
+                <div class="description" id="event-description"></div>
+                <div class="choices" id="event-choices"></div>
+            </div>
+        </div>
+
+        <!-- 第三签：命运终局 -->
+        <div id="destiny-stage" class="game-stage">
+            <h2 class="stage-title">第三签：终局</h2>
+            <div class="ending-title" id="ending-title"></div>
+            <div class="description" id="ending-description"></div>
+            <div class="final-stats" id="final-stats"></div>
+            <button class="restart-btn" onclick="restartGame()">再入轮回</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        let gameState = {
+            selectedOrigin: null,
+            selectedEvent: null,
+            selectedChoice: null,
+            xianyuan: 0,
+            moxin: 0,
+            completedEvents: []
+        };
+
+        // 出身数据
+        const origins = {
+            '凡人之后': {
+                name: '凡人之后',
+                description: '生于尘俗，长于市井，体内并无一丝灵根。你的前路，是逆天改命，还是就此沉沦？',
+                xianyuan: 10,
+                moxin: 10
+            },
+            '先天剑骨': {
+                name: '先天剑骨',
+                description: '你为剑而生，是万中无一的剑道奇才。天地间的剑刃，似乎都在为你而鸣。',
+                xianyuan: 30,
+                moxin: 5
+            },
+            '魔胎转世': {
+                name: '魔胎转世',
+                description: '你是上古魔尊的一缕残魂转生，识海深处潜藏着足以颠覆三界的恐怖力量。',
+                xianyuan: 5,
+                moxin: 30
+            },
+            '丹师传人': {
+                name: '丹师传人',
+                description: '出身于炼丹世家，自幼与百草丹炉为伴，对药理有着与生俱来的敏锐。',
+                xianyuan: 20,
+                moxin: 5
+            },
+            '妖脉遗孤': {
+                name: '妖脉遗孤',
+                description: '你的血脉中流淌着古老妖族的印记，这既是天赋，也是一道挣脱不掉的枷锁。',
+                xianyuan: 10,
+                moxin: 20
+            },
+            '天命皇储': {
+                name: '天命皇储',
+                description: '你生来便是凡人国度的储君，身负一国气运，你的选择将决定王朝的兴衰。',
+                xianyuan: 25,
+                moxin: 15
+            }
+        };
+
+        // 事件数据
+        const events = {
+            // 通用事件
+            universal: [
+                {
+                    name: '拜入宗门',
+                    description: '十年一度的仙门选拔开始，无数凡人涌向山门，渴望一步登天。',
+                    choices: [
+                        { text: '展露锋芒，力争上游', xianyuan: 15, moxin: 0 },
+                        { text: '藏拙避险，低调入门', xianyuan: 0, moxin: 0 },
+                        { text: '另辟蹊径，贿赂管事', xianyuan: 0, moxin: 15 }
+                    ]
+                },
+                {
+                    name: '误入秘境',
+                    description: '你在山中采药时失足，意外跌入一处尘封已久的洞府秘境。',
+                    choices: [
+                        { text: '小心探索，寻找机缘', xianyuan: 20, moxin: 0 },
+                        { text: '取走宝物，立刻离开', xianyuan: 0, moxin: 0 },
+                        { text: '破除禁制，探究核心', xianyuan: 10, moxin: 10 }
+                    ]
+                },
+                {
+                    name: '坊市淘宝',
+                    description: '在修真者聚集的坊市中，一个神秘的摊贩向你兜售一件看似平平无奇的古物。',
+                    choices: [
+                        { text: '倾囊买下，赌个机缘', xianyuan: Math.random() > 0.5 ? 25 : 0, moxin: 0 },
+                        { text: '嗤之以鼻，转身离开', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '道侣之争',
+                    description: '一位你心仪已久的同门，似乎也对你的竞争对手青睐有加。',
+                    choices: [
+                        { text: '君子之争，公平竞争', xianyuan: 10, moxin: 0 },
+                        { text: '暗中设绊，使其出丑', xianyuan: 0, moxin: 20 },
+                        { text: '大道为重，斩断情丝', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '天降横财',
+                    description: '你无意中发现了一位陨落修士的储物袋。',
+                    choices: [
+                        { text: '上交宗门，换取贡献', xianyuan: 15, moxin: 0 },
+                        { text: '据为己有，充实自身', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '仇家寻衅',
+                    description: '过往的仇家找上门来，当众对你百般羞辱。',
+                    choices: [
+                        { text: '隐忍不发，君子报仇十年不晚', xianyuan: 0, moxin: 10 },
+                        { text: '奋起反击，不死不休', xianyuan: 10, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '心魔叩问',
+                    description: '在一次闭关突破中，你的心魔化形而出，质问你的求道之心。',
+                    choices: [
+                        { text: '为长生，为逍遥', xianyuan: 20, moxin: 0 },
+                        { text: '为力量，为掌控', xianyuan: 0, moxin: 20 },
+                        { text: '道心坚定，不为所动', xianyuan: 10, moxin: 10 }
+                    ]
+                }
+            ],
+            // 专属事件
+            '凡人之后': [
+                {
+                    name: '血溅山门',
+                    description: '因无灵根，你在仙门考核中受尽欺凌，一位管事甚至欲下杀手。',
+                    choices: [
+                        { text: '以凡人之躯，搏杀仙人', xianyuan: 0, moxin: 25 },
+                        { text: '跪地求饶，苟且偷生', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '凡火炼体',
+                    description: '你听闻一则传闻，凡间烈火亦可淬炼肉身，虽九死一生，却是你唯一的希望。',
+                    choices: [
+                        { text: '置之死地而后生', xianyuan: 30, moxin: 0 },
+                        { text: '寻求更稳妥的方法', xianyuan: 0, moxin: 0 }
+                    ]
+                }
+            ],
+            '先天剑骨': [
+                {
+                    name: '古冢剑鸣',
+                    description: '你路过一处荒芜的古冢，腰间的佩剑竟不受控制地嗡鸣，与冢中之物产生共鸣。',
+                    choices: [
+                        { text: '人剑合一，引动共鸣', xianyuan: 25, moxin: 0, special: 'ancient_tomb' },
+                        { text: '压制佩剑，匆匆离开', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '剑意问心',
+                    description: '宗门长老欲传你无上剑道，但需以自身剑意承受其威压考验。',
+                    choices: [
+                        { text: '宁折不弯，一往无前', xianyuan: 20, moxin: 0 },
+                        { text: '暂避锋芒，另寻他法', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '一剑退婚',
+                    description: '曾与你指腹为婚的世家前来退婚，言语间极尽羞辱。',
+                    choices: [
+                        { text: '立下三年之约', xianyuan: 0, moxin: 0 },
+                        { text: '一剑斩断信物，从此两清', xianyuan: 15, moxin: 10 }
+                    ]
+                }
+            ],
+            '魔胎转世': [
+                {
+                    name: '魔功反噬',
+                    description: '你识海中的魔功自行运转，狂暴的力量几乎要撑破你的经脉。',
+                    choices: [
+                        { text: '顺势而为，引导魔气', xianyuan: 0, moxin: 25 },
+                        { text: '拼死压制，坚守本心', xianyuan: 15, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '残魂指引',
+                    description: '识海深处的残魂苏醒，诱惑你前往一处上古魔宗遗迹。',
+                    choices: [
+                        { text: '听从指引，探寻真相', xianyuan: 0, moxin: 20, special: 'demon_soul' },
+                        { text: '封印残魂，拒绝诱惑', xianyuan: 20, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '道心种魔',
+                    description: '你发现一种秘法，可将魔念种入他人道心，窃取其修为。',
+                    choices: [
+                        { text: '对你的死敌种下魔种', xianyuan: 0, moxin: 30 },
+                        { text: '此法过于阴毒，毁去秘法', xianyuan: 10, moxin: 0 }
+                    ]
+                }
+            ],
+            '丹师传人': [
+                {
+                    name: '上古丹方',
+                    description: '你在家族的故纸堆中，发现一张残缺的上古丹方，似乎能炼制传说中的神丹。',
+                    choices: [
+                        { text: '耗费心神，补全丹方', xianyuan: 25, moxin: 0, special: 'ancient_recipe' },
+                        { text: '丹方残缺，风险太大，放弃', xianyuan: 0, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '以身试药',
+                    description: '你炼制出一炉功效未知的丹药，却找不到合适的试药人选。',
+                    choices: [
+                        { text: '大道之路，岂能犹豫', xianyuan: 20, moxin: 0 },
+                        { text: '诱骗一名外门弟子服下', xianyuan: 0, moxin: 25 }
+                    ]
+                }
+            ],
+            '妖脉遗孤': [
+                {
+                    name: '血脉觉醒',
+                    description: '在月圆之夜，你体内的妖族血脉彻底失控，身体开始出现妖化特征。',
+                    choices: [
+                        { text: '拥抱这股力量', xianyuan: 0, moxin: 25 },
+                        { text: '寻求人族秘法压制', xianyuan: 15, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '同族之邀',
+                    description: '一位神秘的妖族使者找到了你，邀请你回归妖族领地。',
+                    choices: [
+                        { text: '欣然应允，回归故里', xianyuan: 0, moxin: 20, special: 'return_demon' },
+                        { text: '我心在人族，严词拒绝', xianyuan: 20, moxin: 0 }
+                    ]
+                },
+                {
+                    name: '人妖殊途',
+                    description: '你的妖族身份暴露，曾经的挚友对你刀剑相向。',
+                    choices: [
+                        { text: '出手反击，恩断义绝', xianyuan: 0, moxin: 30 },
+                        { text: '束手就擒，希望能解释清楚', xianyuan: 0, moxin: 0 }
+                    ]
+                }
+            ],
+            '天命皇储': [
+                {
+                    name: '国运之争',
+                    description: '邻国修仙者欲夺取你所在王朝的龙脉气运，社稷危在旦夕。',
+                    choices: [
+                        { text: '以皇储之身，引龙气护国', xianyuan: 25, moxin: 0, special: 'protect_nation' },
+                        { text: '放弃王朝，换取仙门庇护', xianyuan: 0, moxin: 15 }
+                    ]
+                },
+                {
+                    name: '仙凡抉择',
+                    description: '你的修行到了关键时刻，若要更进一步，必须斩断与凡尘的因果，放弃皇位。',
+                    choices: [
+                        { text: '继承大统，守护万民', xianyuan: 10, moxin: 0, special: 'inherit_throne' },
+                        { text: '禅让皇位，一心向道', xianyuan: 20, moxin: 0 }
+                    ]
+                }
+            ]
+        };
+
+        // 结局数据
+        const endings = [
+            {
+                name: '一剑开天',
+                description: '你以剑证道，于万万人之前，一剑斩开天门，破碎虚空而去。',
+                condition: (state) => state.selectedOrigin === '先天剑骨' && state.completedEvents.includes('ancient_tomb') && state.xianyuan > 80
+            },
+            {
+                name: '魔主降世',
+                description: '你融合了上古魔尊的全部力量，三界在你脚下颤抖，新的纪元由你开启。',
+                condition: (state) => state.selectedOrigin === '魔胎转世' && state.completedEvents.includes('demon_soul') && state.moxin > 80
+            },
+            {
+                name: '丹道至尊',
+                description: '你炼成了传说中的九转仙丹，被三界修士共尊为"药圣"。',
+                condition: (state) => state.selectedOrigin === '丹师传人' && state.completedEvents.includes('ancient_recipe') && state.xianyuan > 70
+            },
+            {
+                name: '万妖之王',
+                description: '你统合了四散的妖族，重建上古妖庭，成为与仙魔分庭抗礼的一代妖王。',
+                condition: (state) => state.selectedOrigin === '妖脉遗孤' && state.completedEvents.includes('return_demon') && state.moxin > 70
+            },
+            {
+                name: '人间帝君',
+                description: '你放弃了虚无缥缈的仙道，选择继承大统，开创了一个前所未有的盛世皇朝。',
+                condition: (state) => state.selectedOrigin === '天命皇储' && state.completedEvents.includes('inherit_throne') && state.xianyuan > 50
+            },
+            {
+                name: '护国真仙',
+                description: '你选择留在故土，以无上修为庇护王朝千年，成为凡人心中真正的守护神。',
+                condition: (state) => state.selectedOrigin === '天命皇储' && state.completedEvents.includes('protect_nation') && state.xianyuan > 70
+            },
+            {
+                name: '羽化登仙',
+                description: '历经千般磨难，你终得大道，霞光万道，飞升仙界。',
+                condition: (state) => state.xianyuan > 100
+            },
+            {
+                name: '堕入魔道',
+                description: '你被力量所诱，彻底沉沦，成为修仙界人人得而诛之的大魔头。',
+                condition: (state) => state.moxin > 100
+            },
+            {
+                name: '仙魔同体',
+                description: '你勘破了仙与魔的界限，一手仙法，一手魔功，成为三界中独一无二的存在。',
+                condition: (state) => state.xianyuan > 60 && state.moxin > 60
+            },
+            {
+                name: '剑魔独行',
+                description: '你将剑之凌厉与魔之霸道融为一体，从此孤身一人，亦正亦邪，快意恩仇。',
+                condition: (state) => state.selectedOrigin === '先天剑骨' && state.moxin > 60
+            },
+            {
+                name: '血海修罗',
+                description: '你释放了血脉中最原始的杀戮欲望，成为地狱血海中令人闻风丧胆的修罗。',
+                condition: (state) => state.selectedOrigin === '妖脉遗孤' && state.moxin > 80
+            },
+            {
+                name: '三界药神',
+                description: '你的丹药不仅能救人，亦能杀人于无形，仙魔两道皆对你敬畏三分。',
+                condition: (state) => state.selectedOrigin === '丹师传人' && state.xianyuan > 50 && state.moxin > 50
+            },
+            {
+                name: '凡尘剑圣',
+                description: '你虽无灵根，却以凡人之躯，将剑技磨炼至化境，成为凡间武夫的传说。',
+                condition: (state) => state.selectedOrigin === '凡人之后' && state.xianyuan > 60
+            },
+            {
+                name: '红尘逍遥',
+                description: '你最终发现长生无趣，大道无情，于是散去修为，与心爱之人归隐山林，享尽人间烟火。',
+                condition: (state) => state.xianyuan < 40 && state.moxin < 40
+            },
+            {
+                name: '大梦一场',
+                description: '当你从山顶跌落，猛然惊醒，发现自己只是个在课堂上睡着了的学子，窗外阳光正好。',
+                condition: (state) => state.xianyuan < origins[state.selectedOrigin].xianyuan && state.moxin < origins[state.selectedOrigin].moxin
+            },
+            {
+                name: '归隐田园',
+                description: '看透了修真界的尔虞我诈，你选择回到凡间，开一亩良田，当一个富家翁，安度余生。',
+                condition: (state) => state.xianyuan < 30 && state.moxin < 30
+            },
+            {
+                name: '兵解转世',
+                description: '在一次与强敌的对决中，你肉身被毁，不得不兵解，带着一丝真灵投入轮回，以待来世。',
+                condition: (state) => state.xianyuan < 50 && state.moxin < 50
+            },
+            {
+                name: '身死道消',
+                description: '你的道，走到了尽头。神魂俱灭，彻底消散于天地之间。',
+                condition: (state) => state.moxin > 120 || (state.xianyuan < 20 && state.moxin > 80)
+            }
+        ];
+
+        // 游戏函数
+        function startGame() {
+            switchStage('start-stage', 'origin-stage');
+        }
+
+        function switchStage(fromStage, toStage) {
+            const from = document.getElementById(fromStage);
+            const to = document.getElementById(toStage);
+            
+            from.classList.add('fade-out');
+            
+            setTimeout(() => {
+                from.classList.remove('active', 'fade-out');
+                to.classList.add('active');
+            }, 400);
+        }
+
+        function drawOrigin() {
+            const originNames = Object.keys(origins);
+            const randomOriginName = originNames[Math.floor(Math.random() * originNames.length)];
+            
+            gameState.selectedOrigin = randomOriginName;
+            const origin = origins[randomOriginName];
+            gameState.xianyuan = origin.xianyuan;
+            gameState.moxin = origin.moxin;
+            
+            document.getElementById('origin-name').textContent = origin.name;
+            document.getElementById('origin-desc').textContent = origin.description;
+            document.getElementById('origin-result').classList.add('show');
+            
+            document.getElementById('draw-origin-btn').style.display = 'none';
+            document.getElementById('continue-to-event-btn').style.display = 'block';
+        }
+
+        function continueToEvent() {
+            switchStage('origin-stage', 'event-stage');
+        }
+
+        function drawEvent() {
+            const universalEvents = events.universal;
+            const specificEvents = events[gameState.selectedOrigin] || [];
+            const allEvents = [...universalEvents, ...specificEvents];
+            
+            const randomEvent = allEvents[Math.floor(Math.random() * allEvents.length)];
+            gameState.selectedEvent = randomEvent;
+            
+            const originInfo = `【你的出身：${gameState.selectedOrigin}】\n\n`;
+            document.getElementById('event-description').textContent = originInfo + randomEvent.description;
+            
+            const container = document.getElementById('event-choices');
+            container.innerHTML = '';
+            
+            randomEvent.choices.forEach((choice, index) => {
+                const button = document.createElement('button');
+                button.className = 'choice-btn';
+                button.textContent = choice.text;
+                button.onclick = () => selectChoice(index);
+                container.appendChild(button);
+            });
+            
+            document.getElementById('event-result').classList.add('show');
+            document.getElementById('draw-event-btn').style.display = 'none';
+        }
+
+        function selectChoice(choiceIndex) {
+            const choice = gameState.selectedEvent.choices[choiceIndex];
+            gameState.selectedChoice = choice;
+            
+            gameState.xianyuan += choice.xianyuan;
+            gameState.moxin += choice.moxin;
+            
+            if (choice.special) {
+                gameState.completedEvents.push(choice.special);
+            }
+            
+            switchStage('event-stage', 'destiny-stage');
+            setTimeout(() => displayEnding(), 500);
+        }
+
+        function displayEnding() {
+            let selectedEnding = null;
+            
+            for (const ending of endings) {
+                if (ending.condition(gameState)) {
+                    selectedEnding = ending;
+                    break;
+                }
+            }
+            
+            if (!selectedEnding) {
+                if (gameState.xianyuan > gameState.moxin) {
+                    selectedEnding = endings.find(e => e.name === '归隐田园');
+                } else {
+                    selectedEnding = endings.find(e => e.name === '兵解转世');
+                }
+            }
+            
+            document.getElementById('ending-title').textContent = selectedEnding.name;
+            document.getElementById('ending-description').textContent = selectedEnding.description;
+            
+            const statsContainer = document.getElementById('final-stats');
+            statsContainer.innerHTML = `
+                <div class="stat-item">
+                    <span>仙缘:</span>
+                    <span>${gameState.xianyuan}</span>
+                </div>
+                <div class="stat-item">
+                    <span>魔心:</span>
+                    <span>${gameState.moxin}</span>
+                </div>
+            `;
+        }
+
+        function restartGame() {
+            gameState = {
+                selectedOrigin: null,
+                selectedEvent: null,
+                selectedChoice: null,
+                xianyuan: 0,
+                moxin: 0,
+                completedEvents: []
+            };
+            
+            document.getElementById('draw-origin-btn').style.display = 'block';
+            document.getElementById('continue-to-event-btn').style.display = 'none';
+            document.getElementById('origin-result').classList.remove('show');
+            document.getElementById('draw-event-btn').style.display = 'block';
+            document.getElementById('event-result').classList.remove('show');
+            
+            switchStage('destiny-stage', 'start-stage');
+        }
+    </script>
+</body>
+</html>
